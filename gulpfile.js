@@ -44,13 +44,17 @@ gulp.task('webguiLib', () => {
 
 gulp.task('webguiBuild', () => {
   return gulp.src([
+    'plugins/webgui/public/**/*.ts',
     'plugins/webgui/public/**/*.js',
   ])
   .pipe(webpackStream({
-    entry: './plugins/webgui/public/app.js',
+    entry: './plugins/webgui/public/app.ts',
     output: {
       path: path.resolve(__dirname, 'libs'),
       filename: 'bundle.js'
+    },
+    resolve: {
+      extensions: ['.ts', '.js'],
     },
     externals: [
       {
@@ -58,29 +62,63 @@ gulp.task('webguiBuild', () => {
       }
     ],
     module: {
-      rules: [{
-        test: /\.js$/,
-        use: [{
-          loader: 'babel-loader',
-          query: {
-            presets: [
-              [
-                '@babel/env', {
-                  targets: {
-                    browsers: [
-                      'Chrome >= 57',
-                      'FireFox >= 50',
-                      'Safari >= 7',
-                      'ie >= 9',
-                      'last 4 Edge versions'
-                    ]
+      rules: [
+        {
+          test: /\.ts$/,
+          use: [
+            {
+              loader: 'babel-loader',
+              query: {
+                presets: [
+                  [
+                    '@babel/env', {
+                      targets: {
+                        browsers: [
+                          'Chrome >= 57',
+                          'FireFox >= 50',
+                          'Safari >= 7',
+                          'ie >= 9',
+                          'last 4 Edge versions'
+                        ]
+                      }
+                    }
+                  ]
+                ]
+              }
+            },
+            {
+              loader: 'ts-loader',
+              options: {
+                configFile: 'tsconfig.frontend.json',
+                transpileOnly: true,
+              }
+            }
+          ]
+        },
+        {
+          test: /\.js$/,
+          use: [{
+            loader: 'babel-loader',
+            query: {
+              presets: [
+                [
+                  '@babel/env', {
+                    targets: {
+                      browsers: [
+                        'Chrome >= 57',
+                        'FireFox >= 50',
+                        'Safari >= 7',
+                        'ie >= 9',
+                        'last 4 Edge versions'
+                      ]
+                    }
                   }
-                }
+                ]
               ]
-            ]
-          }
-        }]
-      }]
+            }
+          }]
+        }
+      ]
     },
     optimization: {
       minimizer: [new UglifyJsPlugin()],

@@ -13,5 +13,14 @@
         "eol-last": 2,
         "no-console": 1,
         "linebreak-style": 1
-    }
+    },
+    "overrides": [
+        {
+            "files": ["**/*.ts"],
+            "parser": "babel-eslint",
+            "rules": {
+                "no-unused-vars": "off"
+            }
+        }
+    ]
 }
