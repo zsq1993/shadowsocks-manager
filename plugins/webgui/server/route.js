@@ -239,8 +239,8 @@ if (config.plugins.webgui_telegram && config.plugins.webgui_telegram.use) {
 }
 
 if (config.plugins.webgui.gcmAPIKey && config.plugins.webgui.gcmSenderId) {
-  app.post('/api/push/client', push.client);
-  app.delete('/api/push/client', push.deleteClient);
+  app.post('/api/push/client', isAdmin, push.client);
+  app.delete('/api/push/client', isAdmin, push.deleteClient);
 }
 
 app.get('/favicon.png', (req, res) => {

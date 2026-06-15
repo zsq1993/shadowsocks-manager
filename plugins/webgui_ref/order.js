@@ -1,5 +1,6 @@
 const knex = appRequire('init/knex').knex;
 const moment = require('moment');
+const safeSortOrder = appRequire('services/safeSortOrder');
 
 const newOrderId = () => {
   return moment().format('YYYYMMDDHHmmss') + Math.random().toString().substr(2, 6);
@@ -74,10 +75,8 @@ const orderListAndPaging = async (options = {}) => {
   }
 
   count = await count.count('orderId as count').then(success => success[0].count);
-  orders = await orders.orderBy(
-    sort.split('_').slice(0, sort.split('_').length - 1).join('_'),
-    sort.split('_')[sort.split('_').length - 1]
-  ).limit(pageSize).offset((page - 1) * pageSize);
+  const sortOrder = safeSortOrder(sort, ['webgui_ref_time.orderId', 'webgui_ref_time.createTime', 'webgui_ref_time.status', 'webgui_ref_time.refTime'], { column: 'webgui_ref_time.createTime', direction: 'desc' });
+  orders = await orders.orderBy(sortOrder.column, sortOrder.direction).limit(pageSize).offset((page - 1) * pageSize);
   const maxPage = Math.ceil(count / pageSize);
   return {
     total: count,
