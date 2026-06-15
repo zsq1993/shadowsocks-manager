@@ -5,8 +5,8 @@ const net = require('net');
 const knex = appRequire('init/knex').knex;
 const flowPlugin = appRequire('plugins/flowSaver/flow');
 const moment = require('moment');
-
-const formatMacAddress = mac => mac.replace(/-/g, '').replace(/:/g, '').toLowerCase();
+const { formatMacAddress } = appRequire('utils/common_utils');
+const { getExpireTime, getCurrentPeriod, isTimedAccount, getTimePeriod } = appRequire('utils/account_utils');
 
 exports.getMacAccount = (req, res) => {
   const userId = +req.query.userId;
@@ -190,13 +190,7 @@ exports.getSubscribeAccountForUser = async (req, res) => {
     if(subscribeAccount.account.type !== 1 && +showFlow) {
       const random = Math.floor(Math.random() * 9999) % (subscribeAccount.server.length - 1);
       const insert = JSON.parse(JSON.stringify(subscribeAccount.server[random]));
-      const time = {
-        '2': 7 * 24 * 3600000,
-        '3': 30 * 24 * 3600000,
-        '4': 24 * 3600000,
-        '5': 3600000,
-      };
-      const expire = subscribeAccount.account.data.create + subscribeAccount.account.data.limit * time[subscribeAccount.account.type];
+      const expire = getExpireTime(subscribeAccount.account.data, subscribeAccount.account.type);
       ssdInfo.expiry = moment(expire).format('YYYY-MM-DD HH:mm:ss');
       if(Date.now() >= expire) {
         insert.subscribeName = '已过期';
@@ -211,19 +205,8 @@ exports.getSubscribeAccountForUser = async (req, res) => {
       if(subscribeAccount.account.multiServerFlow) {
         insertFlow = JSON.parse(JSON.stringify(subscribeAccount.server[random]));
         const flow = subscribeAccount.account.data.flow;
-        const time = {
-          '2': 7 * 24 * 3600000,
-          '3': 30 * 24 * 3600000,
-          '4': 24 * 3600000,
-          '5': 3600000,
-        };
-        let from = subscribeAccount.account.data.create;
-        let to = subscribeAccount.account.data.create + time[subscribeAccount.account.type];
-        while(to <= Date.now()) {
-          from = to;
-          to = from + time[subscribeAccount.account.type];
-        }
-        const [ currentFlow ] = await flowPlugin.getServerPortFlowWithScale(insertFlow.id, subscribeAccount.account.id, [from, to], true);
+        const period = getCurrentPeriod(subscribeAccount.account.data, subscribeAccount.account.type);
+        const [ currentFlow ] = await flowPlugin.getServerPortFlowWithScale(insertFlow.id, subscribeAccount.account.id, [period.from, period.to], true);
         ssdInfo.traffic_used = currentFlow / (1000 * 1000 * 1000);
         ssdInfo.traffic_total = flow / (1000 * 1000 * 1000);
         const toFlowString = input => {

@@ -4,7 +4,7 @@ const later = require('later');
 const cluster = require('cluster');
 const redis = appRequire('init/redis').redis;
 later.date.localTime();
-const sleep = time => new Promise(resolve => setTimeout(resolve, time));
+const { sleep } = appRequire('utils/common_utils');
 
 const minute = function(fn, name, time = 1) {
   const fnWithRedis = async () => {

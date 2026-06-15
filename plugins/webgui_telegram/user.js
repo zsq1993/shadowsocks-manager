@@ -6,6 +6,7 @@ const knex = appRequire('init/knex').knex;
 const user = appRequire('plugins/user/index');
 const emailPlugin = appRequire('plugins/email/index');
 const account = appRequire('plugins/account/index');
+const { getNewPort } = appRequire('utils/port_utils');
 
 const isUserBindMessage = message => {
   if(!message.message || !message.message.text) { return false; }
@@ -159,42 +160,6 @@ telegram.on('message', async message => {
       if(!setting.accountForNewUser.isEnable) {
         return;
       }
-      const getNewPort = async () => {
-        const setting = await knex('webguiSetting').select().where({
-          key: 'account',
-        }).then(success => JSON.parse(success[0].value));
-        const port = setting.port;
-        if(port.random) {
-          const getRandomPort = () => Math.floor(Math.random() * (port.end - port.start + 1) + port.start);
-          let retry = 0;
-          let myPort = getRandomPort();
-          const checkIfPortExists = port => {
-            let myPort = port;
-            return knex('account_plugin').select()
-            .where({ port }).then(success => {
-              if(success.length && retry <= 30) {
-                retry++;
-                myPort = getRandomPort();
-                return checkIfPortExists(myPort);
-              } else if (success.length && retry > 30) {
-                return Promise.reject('Can not get a random port');
-              } else {
-                return myPort;
-              }
-            });
-          };
-          return checkIfPortExists(myPort);
-        } else {
-          return knex('account_plugin').select()
-          .whereBetween('port', [port.start, port.end])
-          .orderBy('port', 'DESC').limit(1).then(success => {
-            if(success.length) {
-              return success[0].port + 1;
-            }
-            return port.start;
-          });
-        }
-      };
       const port = await getNewPort();
       await account.addAccount(newUserAccount.type || 5, {
         user: userId,

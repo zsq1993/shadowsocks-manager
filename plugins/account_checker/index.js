@@ -15,8 +15,8 @@ if(config.plugins.account_checker && config.plugins.account_checker.use) {
 const speed = acConfig.speed || 5;
 const sleepTime = 100;
 const accountFlow = appRequire('plugins/account/accountFlow');
-
-const sleep = time => new Promise(resolve => setTimeout(resolve, time));
+const { sleep, runCommand } = appRequire('utils/common_utils');
+const { getTimePeriod, isTimedAccount } = appRequire('utils/account_utils');
 
 const randomInt = max => {
   return Math.ceil(Math.random() * max % max);
@@ -72,12 +72,8 @@ const hasServer = (server, account) => {
 };
 
 const isExpired = (server, account) => {
-  if(account.type >= 2 && account.type <= 5) {
-    let timePeriod = 0;
-    if(account.type === 2) { timePeriod = 7 * 86400 * 1000; }
-    if(account.type === 3) { timePeriod = 30 * 86400 * 1000; }
-    if(account.type === 4) { timePeriod = 1 * 86400 * 1000; }
-    if(account.type === 5) { timePeriod = 3600 * 1000; }
+  if(isTimedAccount(account.type)) {
+    const timePeriod = getTimePeriod(account.type);
     const data = JSON.parse(account.data);
     const expireTime = data.create + data.limit * timePeriod;
     account.expireTime = expireTime;
@@ -147,12 +143,8 @@ const isOverFlow = async (server, account) => {
       accountId
     }).whereNotIn('serverId', [ serverId ]);
   };
-  if(account.type >= 2 && account.type <= 5) {
-    let timePeriod = 0;
-    if(account.type === 2) { timePeriod = 7 * 86400 * 1000; }
-    if(account.type === 3) { timePeriod = 30 * 86400 * 1000; }
-    if(account.type === 4) { timePeriod = 1 * 86400 * 1000; }
-    if(account.type === 5) { timePeriod = 3600 * 1000; }
+  if(isTimedAccount(account.type)) {
+    const timePeriod = getTimePeriod(account.type);
     const data = JSON.parse(account.data);
     let startTime = data.create;
     while(startTime + timePeriod <= Date.now()) {
@@ -224,18 +216,7 @@ const deletePort = async (server, account) => {
   }).catch();
 };
 
-const runCommand = async cmd => {
-  const exec = require('child_process').exec;
-  return new Promise((resolve, reject) => {
-    exec(cmd, (err, stdout, stderr) => {
-      if(err) {
-        return reject(stderr);
-      } else {
-        return resolve(stdout);
-      }
-    });
-  });
-};
+
 
 const generateAccountKey = async account => {
   const privateKey = await runCommand('wg genkey');

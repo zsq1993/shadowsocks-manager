@@ -5,19 +5,8 @@ const config = appRequire('services/config').all();
 const macAccount = appRequire('plugins/macAccount/index');
 const orderPlugin = appRequire('plugins/webgui_order');
 const accountFlow = appRequire('plugins/account/accountFlow');
-
-const runCommand = async cmd => {
-  const exec = require('child_process').exec;
-  return new Promise((resolve, reject) => {
-    exec(cmd, (err, stdout, stderr) => {
-      if(err) {
-        return reject(stderr);
-      } else {
-        return resolve(stdout);
-      }
-    });
-  });
-};
+const { runCommand, sleep } = appRequire('utils/common_utils');
+const { getTimePeriod, isTimedAccount, enrichAccountData, TIME_PERIOD } = appRequire('utils/account_utils');
 
 const addAccount = async (type, options) => {
   let key;
@@ -209,14 +198,9 @@ const editAccount = async (id, options) => {
 const editAccountTime = async (id, timeString, check) => {
   const time = +timeString;
   let accountInfo = await knex('account_plugin').where({ id }).then(s => s[0]);
-  if(accountInfo.type < 2 || accountInfo.type > 5) { return; }
+  if(!isTimedAccount(accountInfo.type)) { return; }
   accountInfo.data = JSON.parse(accountInfo.data);
-  const timePeriod = {
-    '2': 7 * 86400 * 1000,
-    '3': 30 * 86400 * 1000,
-    '4': 1 * 86400 * 1000,
-    '5': 3600 * 1000,
-  };
+  const timePeriod = TIME_PERIOD;
   accountInfo.data.create += time;
   while(time > 0 && accountInfo.data.create >= Date.now()) {
     accountInfo.data.limit += 1;
@@ -231,14 +215,9 @@ const editAccountTime = async (id, timeString, check) => {
 const editAccountTimeForRef = async (id, timeString, check) => {
   const time = +timeString;
   let accountInfo = await knex('account_plugin').where({ id }).then(s => s[0]);
-  if(accountInfo.type < 2 || accountInfo.type > 5) { return; }
+  if(!isTimedAccount(accountInfo.type)) { return; }
   accountInfo.data = JSON.parse(accountInfo.data);
-  const timePeriod = {
-    '2': 7 * 86400 * 1000,
-    '3': 30 * 86400 * 1000,
-    '4': 1 * 86400 * 1000,
-    '5': 3600 * 1000,
-  };
+  const timePeriod = TIME_PERIOD;
   if(accountInfo.data.create + timePeriod[accountInfo.type] * accountInfo.data.limit <= Date.now()) {
     accountInfo.data.limit = 1;
     accountInfo.data.create = Date.now() + time - timePeriod[accountInfo.type];
@@ -502,19 +481,13 @@ const setAccountLimit = async (userId, accountId, orderId) => {
   const onlyIncreaseTime = compareType(account.type, orderType);
   if(onlyIncreaseTime) {
     const accountData = JSON.parse(account.data);
-    const timePeriod = {
-      '2': 7 * 86400 * 1000,
-      '3': 30 * 86400 * 1000,
-      '4': 1 * 86400 * 1000,
-      '5': 3600 * 1000,
-    };
-    let expireTime = accountData.create + accountData.limit * timePeriod[account.type];
+    let expireTime = accountData.create + accountData.limit * getTimePeriod(account.type);
     if(expireTime <= Date.now()) {
-      expireTime = timePeriod[orderType] * limit + Date.now();
+      expireTime = getTimePeriod(orderType) * limit + Date.now();
     } else {
-      expireTime += timePeriod[orderType] * limit;
+      expireTime += getTimePeriod(orderType) * limit;
     }
-    let countTime = timePeriod[account.type];
+    let countTime = getTimePeriod(account.type);
     accountData.create = expireTime - countTime;
     accountData.limit = 1;
     while(accountData.create >= Date.now()) {
@@ -530,19 +503,13 @@ const setAccountLimit = async (userId, accountId, orderId) => {
 
   const accountData = JSON.parse(account.data);
   accountData.flow = orderInfo.flow;
-  const timePeriod = {
-    '2': 7 * 86400 * 1000,
-    '3': 30 * 86400 * 1000,
-    '4': 1 * 86400 * 1000,
-    '5': 3600 * 1000,
-  };
-  let expireTime = accountData.create + accountData.limit * timePeriod[account.type];
+  let expireTime = accountData.create + accountData.limit * getTimePeriod(account.type);
   if(expireTime <= Date.now()) {
-    expireTime = timePeriod[orderType] * limit + Date.now();
+    expireTime = getTimePeriod(orderType) * limit + Date.now();
   } else {
-    expireTime += timePeriod[orderType] * limit;
+    expireTime += getTimePeriod(orderType) * limit;
   }
-  let countTime = timePeriod[orderType];
+  let countTime = getTimePeriod(orderType);
   accountData.create = expireTime - countTime;
   accountData.limit = 1;
   while(accountData.create >= Date.now()) {
@@ -798,8 +765,6 @@ const getAccountForSubscribe = async (token, ip) => {
   return { server: validServers, account };
 };
 
-const sleep = time => new Promise(resolve => setTimeout(resolve, time));
-
 const editMultiAccounts = async (orderId, update) => {
   const accounts = await knex('account_plugin').where({ orderId });
   const updateData = {};
@@ -878,13 +843,7 @@ const getAccountAndPaging = async (opt) => {
   account.forEach(a => {
     if(a.data) {
       a.data = JSON.parse(a.data);
-      const time = {
-        '2': 7 * 24 * 3600000,
-        '3': 30 * 24 * 3600000,
-        '4': 24 * 3600000,
-        '5': 3600000,
-      };
-      a.data.expire = a.data.create + a.data.limit * time[a.type];
+      a.data.expire = a.data.create + a.data.limit * getTimePeriod(a.type);
     }
   });
   if(filter.mac) {

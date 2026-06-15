@@ -13,65 +13,14 @@ const push = appRequire('plugins/webgui/server/push');
 const macAccount = appRequire('plugins/macAccount/index');
 const ref = appRequire('plugins/webgui_ref/index');
 const rp = require('request-promise');
+const { formatMacAddress } = appRequire('utils/common_utils');
+const { getNewPort } = appRequire('utils/port_utils');
 
 const isTelegram = config.plugins.webgui_telegram && config.plugins.webgui_telegram.use;
 let telegram;
 if(isTelegram) {
   telegram = appRequire('plugins/webgui_telegram/admin');
 }
-
-const formatMacAddress = mac => {
-  return mac.replace(/-/g, '').replace(/:/g, '').toLowerCase();
-};
-
-const getNewPort = async () => {
-  return knex('webguiSetting').select().where({
-    key: 'account',
-  }).then(success => {
-    if(!success.length) { return Promise.reject('settings not found'); }
-    success[0].value = JSON.parse(success[0].value);
-    return success[0].value.port;
-  }).then(port => {
-    if(port.random) {
-      const getRandomPort = () => Math.floor(Math.random() * (port.end - port.start + 1) + port.start);
-      let retry = 0;
-      let myPort = getRandomPort();
-      const checkIfPortExists = port => {
-        let myPort = port;
-        return knex('account_plugin').select()
-        .where({ port }).then(success => {
-          if(success.length && retry <= 30) {
-            retry++;
-            myPort = getRandomPort();
-            return checkIfPortExists(myPort);
-          } else if (success.length && retry > 30) {
-            return Promise.reject('Can not get a random port');
-          } else {
-            return myPort;
-          }
-        });
-      };
-      return checkIfPortExists(myPort);
-    } else {
-      return knex('account_plugin').select()
-      .whereBetween('port', [port.start, port.end])
-      .orderBy('port', 'ASC').then(success => {
-        const portArray = success.map(m => m.port);
-        let myPort;
-        for(let p = port.start; p <= port.end; p++) {
-          if(portArray.indexOf(p) < 0) {
-            myPort = p; break;
-          }
-        }
-        if(myPort) {
-          return myPort;
-        } else {
-          return Promise.reject('no port');
-        }
-      });
-    }
-  });
-};
 
 const createUser = async (email, password, from = '') => {
   let type = 'normal';

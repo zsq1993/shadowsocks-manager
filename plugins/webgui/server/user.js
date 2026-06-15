@@ -17,6 +17,7 @@ const flowPack = appRequire('plugins/webgui_order/flowPack');
 const alipayPlugin = appRequire('plugins/alipay/index');
 const macAccountPlugin = appRequire('plugins/macAccount/index');
 const accountFlow = appRequire('plugins/account/accountFlow');
+const { enrichAccountData, extractAccountKeys, parseAccountServer, isTimedAccount, isAccountExpired, getTimePeriod, getCurrentPeriod } = appRequire('utils/account_utils');
 
 const alipay = appRequire('plugins/alipay/index');
 
@@ -24,36 +25,14 @@ exports.getAccount = async (req, res) => {
   try {
     const userId = req.session.user;
     const accounts = await account.getAccount({ userId });
-    for(const account of accounts) {
-      account.data = JSON.parse(account.data);
-      if (account.type >= 2 && account.type <= 5) {
-        const time = {
-          '2': 7 * 24 * 3600000,
-          '3': 30 * 24 * 3600000,
-          '4': 24 * 3600000,
-          '5': 3600000,
-        };
-        account.data.expire = account.data.create + account.data.limit * time[account.type];
-        account.data.from = account.data.create;
-        account.data.to = account.data.create + time[account.type];
-        while (account.data.to <= Date.now()) {
-          account.data.from = account.data.to;
-          account.data.to = account.data.from + time[account.type];
-        }
-        account.data.flowPack = await flowPack.getFlowPack(account.id, account.data.from, account.data.to);
+    for(const a of accounts) {
+      enrichAccountData(a);
+      if (isTimedAccount(a.type)) {
+        a.data.flowPack = await flowPack.getFlowPack(a.id, a.data.from, a.data.to);
       }
-      account.server = account.server ? JSON.parse(account.server) : account.server;
-      account.publicKey = '';
-      account.privateKey = '';
-      if(account.key) {
-        if(account.key.includes(':')) {
-          account.publicKey = account.key.split(':')[0];
-          account.privateKey = account.key.split(':')[1];
-        } else {
-          account.publicKey = account.key;
-        }
-      }
-      await accountFlow.edit(account.id);
+      parseAccountServer(a);
+      extractAccountKeys(a);
+      await accountFlow.edit(a.id);
     }
     res.send(accounts);
   } catch (err) {
@@ -68,22 +47,9 @@ exports.getOneAccount = async (req, res) => {
     const accountId = +req.params.accountId;
     const accountInfo = account.getAccount({ id: accountId, userId }).then(s => s[0]);
     if(!accountInfo) { return Promise.reject('account not found'); }
-    if (accountInfo.type >= 2 && accountInfo.type <= 5) {
-      accountInfo.data = JSON.parse(accountInfo.data);
-      const time = {
-        '2': 7 * 24 * 3600000,
-        '3': 30 * 24 * 3600000,
-        '4': 24 * 3600000,
-        '5': 3600000,
-      };
-      accountInfo.data.expire = accountInfo.data.create + accountInfo.data.limit * time[accountInfo.type];
-      accountInfo.data.from = accountInfo.data.create;
-      accountInfo.data.to = accountInfo.data.create + time[accountInfo.type];
-      while (accountInfo.data.to <= Date.now()) {
-        accountInfo.data.from = accountInfo.data.to;
-        accountInfo.data.to = accountInfo.data.from + time[accountInfo.type];
-      }
-      accountInfo.server = accountInfo.server ? JSON.parse(accountInfo.server) : accountInfo.server;
+    if (isTimedAccount(accountInfo.type)) {
+      enrichAccountData(accountInfo);
+      parseAccountServer(accountInfo);
       accountInfo.data.flowPack = await flowPack.getFlowPack(accountId, accountInfo.data.from, accountInfo.data.to);
     }
     res.send(accountInfo);
@@ -149,32 +115,19 @@ exports.getServers = (req, res) => {
 exports.getServerPortFlow = (req, res) => {
   const serverId = +req.params.serverId;
   const accountId = +req.params.accountId;
-  let account = null;
+  let acct = null;
   knex('account_plugin').select().where({
     id: accountId,
   }).then(success => {
     if (!success.length) {
       return Promise.reject('account not found');
     }
-    account = success[0];
-    account.data = JSON.parse(account.data);
-    const time = {
-      '2': 7 * 24 * 3600000,
-      '3': 30 * 24 * 3600000,
-      '4': 24 * 3600000,
-      '5': 3600000,
-    };
-    if (account.type >= 2 && account.type <= 5) {
-      const timeArray = [account.data.create, account.data.create + time[account.type]];
-      if (account.data.create <= Date.now()) {
-        let i = 0;
-        while (account.data.create + i * time[account.type] <= Date.now()) {
-          timeArray[0] = account.data.create + i * time[account.type];
-          timeArray[1] = account.data.create + (i + 1) * time[account.type];
-          i++;
-        }
-      }
-      return flow.getServerPortFlowWithScale(serverId, accountId, timeArray, account.multiServerFlow);
+    acct = success[0];
+    acct.data = JSON.parse(acct.data);
+    if (isTimedAccount(acct.type)) {
+      const period = getCurrentPeriod(acct.data, acct.type);
+      const timeArray = [period.from, period.to];
+      return flow.getServerPortFlowWithScale(serverId, accountId, timeArray, acct.multiServerFlow);
     } else {
       return [0];
     }
@@ -258,18 +211,6 @@ exports.getPrice = async (req, res) => {
     let accountInfo;
     let changeOrderTypeId = 0;
     let orderInfo;
-    const isExpired = account => {
-      if(!account) { return true; }
-      const accountData = JSON.parse(account.data);
-      const time = {
-        '2': 7 * 24 * 3600000,
-        '3': 30 * 24 * 3600000,
-        '4': 24 * 3600000,
-        '5': 3600000,
-      };
-      const expire = accountData.create + time[account.type] * accountData.limit;
-      return expire <= Date.now();
-    };
     if(accountId) {
       orderInfo = await orderPlugin.getOneOrderByAccountId(accountId);
       accountInfo = await knex('account_plugin').where({ id: accountId }).then(s => s[0]);
@@ -287,7 +228,7 @@ exports.getPrice = async (req, res) => {
       if(orderInfo) {
         orders = orders.filter(f => {
           if(!f.baseId) { return true; }
-          if(f.baseId === orderInfo.id && !isExpired(accountInfo)) { return true; }
+          if(f.baseId === orderInfo.id && !isAccountExpired(accountInfo)) { return true; }
           return false;
         });
       } else {
@@ -295,7 +236,7 @@ exports.getPrice = async (req, res) => {
       }
     }
     let currentOrder = [];
-    if(changeOrderTypeId && !isExpired(accountInfo)) {
+    if(changeOrderTypeId && !isAccountExpired(accountInfo)) {
       currentOrder = orders.filter(f => {
         return (f.id === changeOrderTypeId || f.baseId === changeOrderTypeId);
       });
@@ -435,18 +376,6 @@ exports.payByGiftCard = async (req, res) => {
       let accountInfo;
       let changeOrderTypeId = 0;
       let orderInfo;
-      const isExpired = account => {
-        if(!account) { return true; }
-        const accountData = JSON.parse(account.data);
-        const time = {
-          '2': 7 * 24 * 3600000,
-          '3': 30 * 24 * 3600000,
-          '4': 24 * 3600000,
-          '5': 3600000,
-        };
-        const expire = accountData.create + time[account.type] * accountData.limit;
-        return expire <= Date.now();
-      };
       if(accountId) {
         orderInfo = await orderPlugin.getOneOrderByAccountId(accountId);
         accountInfo = await knex('account_plugin').where({ id: accountId }).then(s => s[0]);
@@ -464,7 +393,7 @@ exports.payByGiftCard = async (req, res) => {
         if(orderInfo) {
           orders = orders.filter(f => {
             if(!f.baseId) { return true; }
-            if(f.baseId === orderInfo.id && !isExpired(accountInfo)) { return true; }
+            if(f.baseId === orderInfo.id && !isAccountExpired(accountInfo)) { return true; }
             return false;
           });
         } else {
@@ -472,7 +401,7 @@ exports.payByGiftCard = async (req, res) => {
         }
       }
       let currentOrder = [];
-      if(changeOrderTypeId && !isExpired(accountInfo)) {
+      if(changeOrderTypeId && !isAccountExpired(accountInfo)) {
         currentOrder = orders.filter(f => {
           return (f.id === changeOrderTypeId || f.baseId === changeOrderTypeId);
         });

@@ -16,27 +16,13 @@ const refOrder = appRequire('plugins/webgui_ref/order');
 const refUser = appRequire('plugins/webgui_ref/user');
 const flowPack = appRequire('plugins/webgui_order/flowPack');
 const accountFlow = appRequire('plugins/account/accountFlow');
+const { enrichAccountData, extractAccountKeys, isTimedAccount, getCurrentPeriod, getTimePeriod } = appRequire('utils/account_utils');
 
 exports.getAccount = (req, res) => {
   const group = req.adminInfo.id === 1 ? -1 : req.adminInfo.group;
   account.getAccount({ group }).then(success => {
-    success.forEach(account => {
-      account.data = JSON.parse(account.data);
-      if(account.type >= 2 && account.type <= 5) {
-        const time = {
-          '2': 7 * 24 * 3600000,
-          '3': 30 * 24 * 3600000,
-          '4': 24 * 3600000,
-          '5': 3600000,
-        };
-        account.data.expire = account.data.create + account.data.limit * time[account.type];
-        account.data.from = account.data.create;
-        account.data.to = account.data.create + time[account.type];
-        while(account.data.to <= Date.now()) {
-          account.data.from = account.data.to;
-          account.data.to = account.data.from + time[account.type];
-        }
-      }
+    success.forEach(a => {
+      enrichAccountData(a);
     });
     success.sort((a, b) => {
       return a.port >= b.port ? 1 : -1;
@@ -80,34 +66,12 @@ exports.getOneAccount = async (req, res) => {
     if(!accountInfo) {
       return Promise.reject('account not found');
     }
-    accountInfo.data = JSON.parse(accountInfo.data);
-    if(accountInfo.type >= 2 && accountInfo.type <= 5) {
-      const time = {
-        '2': 7 * 24 * 3600000,
-        '3': 30 * 24 * 3600000,
-        '4': 24 * 3600000,
-        '5': 3600000,
-      };
-      accountInfo.data.expire = accountInfo.data.create + accountInfo.data.limit * time[accountInfo.type];
-      accountInfo.data.from = accountInfo.data.create;
-      accountInfo.data.to = accountInfo.data.create + time[accountInfo.type];
-      while(accountInfo.data.to <= Date.now()) {
-        accountInfo.data.from = accountInfo.data.to;
-        accountInfo.data.to = accountInfo.data.from + time[accountInfo.type];
-      }
+    enrichAccountData(accountInfo);
+    if(isTimedAccount(accountInfo.type)) {
       accountInfo.server = accountInfo.server ? JSON.parse(accountInfo.server) : accountInfo.server;
       accountInfo.data.flowPack = await flowPack.getFlowPack(accountId, accountInfo.data.from, accountInfo.data.to);
     }
-    accountInfo.publicKey = '';
-    accountInfo.privateKey = '';
-    if(accountInfo.key) {
-      if(accountInfo.key.includes(':')) {
-        accountInfo.publicKey = accountInfo.key.split(':')[0];
-        accountInfo.privateKey = accountInfo.key.split(':')[1];
-      } else {
-        accountInfo.publicKey = accountInfo.key;
-      }
-    }
+    extractAccountKeys(accountInfo);
     await accountFlow.edit(accountInfo.id);
     return res.send(accountInfo);
   } catch(err) {
@@ -658,52 +622,8 @@ exports.resetAccountFlow = (req, res) => {
 
 exports.newPortForAddAccount = async (req, res) => {
   try {
-    let newPort;
-    const port = await knex('webguiSetting').select().where({
-      key: 'account',
-    }).then(success => {
-      if(!success.length) { return Promise.reject('settings not found'); }
-      success[0].value = JSON.parse(success[0].value);
-      return success[0].value.port;
-    });
-    if(port.random) {
-      const getRandomPort = () => Math.floor(Math.random() * (port.end - port.start + 1) + port.start);
-      let retry = 0;
-      let myPort = getRandomPort();
-      const checkIfPortExists = port => {
-        let myPort = port;
-        return knex('account_plugin').select()
-        .where({ port }).then(success => {
-          if(success.length && retry <= 30) {
-            retry++;
-            myPort = getRandomPort();
-            return checkIfPortExists(myPort);
-          } else if (success.length && retry > 30) {
-            return Promise.reject('Can not get a random port');
-          } else {
-            return myPort;
-          }
-        });
-      };
-      newPort = await checkIfPortExists(myPort);
-    } else {
-      newPort = await knex('account_plugin').select()
-      .whereBetween('port', [port.start, port.end])
-      .orderBy('port', 'ASC').then(success => {
-        const portArray = success.map(m => m.port);
-        let myPort;
-        for(let p = port.start; p <= port.end; p++) {
-          if(portArray.indexOf(p) < 0) {
-            myPort = p; break;
-          }
-        }
-        if(myPort) {
-          return myPort;
-        } else {
-          return Promise.reject('no port');
-        }
-      });
-    }
+    const { getNewPort } = appRequire('utils/port_utils');
+    const newPort = await getNewPort();
     res.send({ port: newPort });
   } catch(err) {
     console.log(err);
