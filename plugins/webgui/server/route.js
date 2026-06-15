@@ -28,6 +28,7 @@ const isUser = (req, res, next) => {
       req.userInfo = user;
       return next();
     }).catch(err => {
+      logger.warn(`User auth check failed: ${err}`);
       return res.status(401).end();
     });
   } else {
@@ -42,6 +43,7 @@ const isAdmin = (req, res, next) => {
       req.adminInfo = user;
       return next();
     }).catch(err => {
+      logger.warn(`Admin auth check failed: ${err}`);
       return res.status(401).end();
     });
   } else {

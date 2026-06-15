@@ -1,3 +1,5 @@
+const log4js = require('log4js');
+const logger = log4js.getLogger('webgui');
 const orderPlugin = appRequire('plugins/webgui_order');
 const accountPlugin = appRequire('plugins/account');
 const groupPlugin = appRequire('plugins/group');
@@ -17,7 +19,7 @@ exports.getOrders = async (req, res) => {
     });
     res.send(ordersSorted);
   } catch(err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };
@@ -28,7 +30,7 @@ exports.getOneOrder = async (req, res) => {
     const order = await orderPlugin.getOneOrder(orderId);
     res.send(order);
   } catch(err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };
@@ -57,7 +59,7 @@ exports.newOrder = async (req, res) => {
     await groupPlugin.editMultiGroupForOrder(orderId, req.body.group || []);
     res.send('success');
   } catch(err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };
@@ -93,7 +95,7 @@ exports.editOrder = async (req, res) => {
     accountPlugin.editMultiAccounts(data.id, update);
     res.send('success');
   } catch(err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };
@@ -104,7 +106,7 @@ exports.deleteOrder = async (req, res) => {
     await orderPlugin.deleteOrder(orderId);
     res.send('success');
   } catch(err) {
-    console.log(err);
+    logger.error(err);
     const errorData = ['account with this order exists', 'giftcard with this order exists'];
     if(errorData.indexOf(err) < 0) {
       return res.status(403).end();

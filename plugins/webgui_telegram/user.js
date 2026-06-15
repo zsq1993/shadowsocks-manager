@@ -1,3 +1,5 @@
+const log4js = require('log4js');
+const logger = log4js.getLogger('telegram');
 const tg = appRequire('plugins/webgui_telegram/index');
 const isNotUserOrAdmin = appRequire('plugins/webgui_telegram/index').isNotUserOrAdmin;
 const telegram = appRequire('plugins/webgui_telegram/index').telegram;
@@ -23,7 +25,7 @@ telegram.on('message', message => {
     const telegramId = message.message.chat.id.toString();
     fails = fails.filter(f => { return Date.now() - f.time <= 10 * 60 * 1000; });
     if(fails.filter(f => { return f.id === telegramId; }).length >= 10) {
-      console.log('telegram id is blocked in 10 mins');
+      logger.warn(`Telegram ID ${telegramId} is blocked for 10 mins due to too many failed attempts`);
       return;
     }
     for(const code in codes) {
@@ -210,6 +212,6 @@ telegram.on('message', async message => {
       await tg.sendMessage(`用户[ ${ emailInfo.to } ]注册完成，输入 help 查看具体指令`, telegramId);
     }
   } catch(err) {
-    console.log(err);
+    logger.error(`Telegram user registration failed: ${err}`);
   }
 });

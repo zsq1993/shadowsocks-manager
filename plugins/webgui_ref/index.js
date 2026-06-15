@@ -1,3 +1,5 @@
+const log4js = require('log4js');
+const logger = log4js.getLogger('webgui');
 const knex = appRequire('init/knex').knex;
 
 const getRefSetting = async () => {
@@ -69,7 +71,7 @@ const addRefUser = async (code, userId) => {
     });
     await knex('user').update({ group: sourceUserInfo.group }).where({ id: userId });
   } catch(err) {
-    console.error(err);
+    logger.error(`Failed to add ref user: ${err}`);
   }
 };
 
@@ -89,7 +91,9 @@ const setDefaultValue = (key, value) => {
       key,
       value: JSON.stringify(value),
     });
-  }).then();
+  }).catch(err => {
+    logger.error(`Failed to set default value for ${key}: ${err}`);
+  });
 };
 setDefaultValue('webgui_ref', {
   useRef: false,

@@ -1,3 +1,5 @@
+const log4js = require('log4js');
+const logger = log4js.getLogger('webgui');
 const manager = appRequire('services/manager');
 const serverManager = appRequire('plugins/flowSaver/server');
 const account = appRequire('plugins/account/index');
@@ -43,7 +45,7 @@ exports.getAccount = (req, res) => {
     });
     res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -53,7 +55,7 @@ exports.getOnlineAccount = (req, res) => {
   account.getOnlineAccount(serverId).then(success => {
     res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -68,7 +70,7 @@ exports.getAccountByPort = async (req, res) => {
     }
     res.send(accountInfo);
   } catch(err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };
@@ -111,7 +113,7 @@ exports.getOneAccount = async (req, res) => {
     await accountFlow.edit(accountInfo.id);
     return res.send(accountInfo);
   } catch(err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   };
 };
@@ -143,7 +145,7 @@ exports.addAccount = (req, res) => {
   }).then(success => {
     res.send({ id: success });
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -153,7 +155,7 @@ exports.deleteAccount = (req, res) => {
   account.delAccount(accountId).then(success => {
     res.send('success');
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -170,7 +172,7 @@ exports.changeAccountPort = (req, res) => {
   }).then(success => {
     res.send('success');
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -196,7 +198,7 @@ exports.changeAccountData = (req, res) => {
     }
     res.send('success');
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -208,7 +210,7 @@ exports.changeAccountTime = (req, res) => {
   account.editAccountTime(accountId, time, check).then(success => {
     res.send('success');
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -218,7 +220,7 @@ exports.getRecentSignUpUsers = (req, res) => {
   user.getRecentSignUp(5, group).then(success => {
     return res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -228,7 +230,7 @@ exports.getRecentLoginUsers = (req, res) => {
   user.getRecentLogin(5, group).then(success => {
     return res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -244,7 +246,7 @@ exports.getRecentOrders = (req, res) => {
   }).then(success => {
     return res.send(success.orders);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -260,7 +262,7 @@ exports.getPaypalRecentOrders = (req, res) => {
   }).then(success => {
     return res.send(success.orders);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -270,7 +272,7 @@ exports.deleteUser = (req, res) => {
   user.delete(userId).then(success => {
     return res.send('success');
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -282,7 +284,7 @@ exports.getUserAccount = (req, res) => {
     });
     res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -293,7 +295,7 @@ exports.setUserAccount = (req, res) => {
   account.editAccount(accountId, { userId }).then(success => {
     res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -309,7 +311,7 @@ exports.deleteUserAccount = (req, res) => {
   }).then(success => {
     res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -325,7 +327,7 @@ exports.getUserOrders = (req, res) => {
   .then(success => {
     res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -336,7 +338,7 @@ exports.getUserRefOrders = (req, res) => {
   .then(success => {
     res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -352,7 +354,7 @@ exports.getPaypalUserOrders = (req, res) => {
   .then(success => {
     res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -385,7 +387,7 @@ exports.getOrders = (req, res) => {
   .then(success => {
     res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -411,7 +413,7 @@ exports.getCsvOrders = async (req, res) => {
       return `${ m.orderId }, ${ m.amount }, ${ m.username }`;
     }).join('\r\n'));
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -435,7 +437,7 @@ exports.getRefOrders = (req, res) => {
   .then(success => {
     res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -468,7 +470,7 @@ exports.getPaypalOrders = (req, res) => {
   .then(success => {
     res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -482,7 +484,7 @@ exports.getUserPortLastConnect = (req, res) => {
   flow.getUserPortLastConnect(accountId).then(success => {
     return res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -505,7 +507,7 @@ exports.sendUserEmail = (req, res) => {
   }).then(success => {
     return res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -536,7 +538,7 @@ exports.getAccountIp = (req, res) => {
   }).then(ip => {
     return res.send({ ip });
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -571,7 +573,7 @@ exports.getAccountIpFromAllServer = (req, res) => {
     });
     return res.send({ ip: result });
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -641,7 +643,7 @@ exports.getAllMacAccount = (req, res) => {
   macAccount.getAllAccount(group).then(success => {
     return res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -651,7 +653,7 @@ exports.resetAccountFlow = (req, res) => {
   flow.cleanAccountFlow(accountId).then(success => {
     return res.send('success');
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -706,7 +708,7 @@ exports.newPortForAddAccount = async (req, res) => {
     }
     res.send({ port: newPort });
   } catch(err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };
@@ -716,7 +718,7 @@ exports.getRefUserById = (req, res) => {
   refUser.getRefUser(userId).then(success => {
     res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -727,7 +729,7 @@ exports.getRefCodeById = (req, res) => {
   .then(success => {
     res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -742,7 +744,7 @@ exports.addRefCodeForUser = async (req, res) => {
     }
     res.send('success');
   } catch(err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };
@@ -753,7 +755,7 @@ exports.deleteRefCode = async (req ,res) => {
     await refUser.deleteRefCode(code);
     res.send('success');
   } catch(err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };
@@ -765,7 +767,7 @@ exports.deleteRefUser = async (req, res) => {
     await refUser.deleteRefUser(sourceUserId, refUserId);
     res.send('success');
   } catch(err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };
@@ -777,7 +779,7 @@ exports.alipayRefund = async (req, res) => {
     const result = await alipay.refund(orderId, amount);
     res.send(result);
   } catch(err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };
@@ -798,7 +800,7 @@ exports.getAccountAndPaging = async (req, res) => {
     });
     return res.send(accounts);
   } catch(err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };

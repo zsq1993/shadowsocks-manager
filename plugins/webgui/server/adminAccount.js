@@ -1,3 +1,5 @@
+const log4js = require('log4js');
+const logger = log4js.getLogger('webgui');
 const macAccount = appRequire('plugins/macAccount/index');
 const account = appRequire('plugins/account/index');
 const dns = require('dns');
@@ -13,7 +15,7 @@ exports.getMacAccount = (req, res) => {
   macAccount.getAccount(userId, -1).then(success => {
     res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -26,7 +28,7 @@ exports.addMacAccount = (req, res) => {
   macAccount.newAccount(mac, userId, serverId, accountId).then(success => {
     res.send('success');
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -40,7 +42,7 @@ exports.editMacAccount = (req, res) => {
   macAccount.editAccount(id, mac, serverId, accountId).then(success => {
     res.send('success');
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -50,7 +52,7 @@ exports.deleteMacAccount = (req, res) => {
   macAccount.deleteAccount(accountId).then(success => {
     res.send('success');
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -68,7 +70,7 @@ exports.getMacAccountForUser = (req, res) => {
   }).then(success => {
     res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -81,7 +83,7 @@ exports.getNoticeForUser = (req, res) => {
   .then(success => {
     res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -97,7 +99,7 @@ exports.banAccount = (req, res) => {
   }).then(success => {
     res.send('success');
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -111,7 +113,7 @@ exports.getBanAccount = (req, res) => {
   }).then(success => {
     res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -288,7 +290,7 @@ exports.getSubscribeAccountForUser = async (req, res) => {
     }).join('\r\n');
     return res.send(Buffer.from(result).toString('base64'));
   } catch (err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };

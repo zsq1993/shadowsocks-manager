@@ -1,3 +1,5 @@
+const log4js = require('log4js');
+const logger = log4js.getLogger('user');
 const knex = appRequire('init/knex').knex;
 const redis = appRequire('init/redis').redis;
 const crypto = require('crypto');
@@ -59,7 +61,7 @@ const addUser = async (options) => {
     const user = await knex('user').insert(insert);
     return user;
   } catch(err) {
-    console.log(err);
+    logger.error(`Failed to add user: ${err}`);
     return Promise.reject(err);
   }
 };

@@ -1,3 +1,5 @@
+const log4js = require('log4js');
+const logger = log4js.getLogger('webgui');
 const manager = appRequire('services/manager');
 const serverManager = appRequire('plugins/flowSaver/server');
 const knex = appRequire('init/knex').knex;
@@ -8,7 +10,7 @@ exports.getServers = (req, res) => {
   }).then(success => {
     res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(500).end();
   });
 };
@@ -36,7 +38,7 @@ exports.getOneServer = (req, res) => {
     if(success) { result.ports = success; }
     res.send(result);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(500).end();
   });
 };
@@ -90,7 +92,7 @@ exports.addServer = async (req, res) => {
     });
     res.send('success');
   } catch(err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };
@@ -148,7 +150,7 @@ exports.editServer = async (req, res) => {
     });
     res.send('success');
   } catch(err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };
@@ -159,7 +161,7 @@ exports.deleteServer = (req, res) => {
   .then(success => {
     res.send('success');
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };

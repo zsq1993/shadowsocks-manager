@@ -87,7 +87,9 @@ const isExpired = (server, account) => {
     }
     if(expireTime <= Date.now() || data.create >= Date.now()) {
       if(account.active && account.autoRemove && expireTime + account.autoRemoveDelay < Date.now()) {
-        knex('account_plugin').delete().where({ id: account.id }).then();
+        knex('account_plugin').delete().where({ id: account.id }).catch(err => {
+          logger.error(`Failed to auto-remove expired account ${account.id}: ${err}`);
+        });
       } else if(account.active && account.autoRemove && expireTime + account.autoRemoveDelay >= Date.now()) {
         modifyAccountFlow(server.id, account.id, expireTime + account.autoRemoveDelay);
       } else if(account.active && !account.autoRemove) {
