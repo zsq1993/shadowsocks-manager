@@ -1,6 +1,7 @@
 const log4js = require('log4js');
 const logger = log4js.getLogger('webgui');
 const expressLogger = log4js.getLogger('express');
+const crypto = require('crypto');
 
 const config = appRequire('services/config').all();
 const os = require('os');
@@ -11,11 +12,12 @@ const session = require('express-session');
 const knex = appRequire('init/knex').knex;
 const KnexSessionStore = require('connect-session-knex')(session);
 const store = new KnexSessionStore({ knex });
+const sessionSecret = (config.plugins.webgui && config.plugins.webgui.sessionSecret) || crypto.randomBytes(32).toString('hex');
 const sessionParser = session({
-  secret: '5E14cd8749A',
+  secret: sessionSecret,
   rolling: true,
   resave: true,
-  saveUninitialized: true,
+  saveUninitialized: false,
   cookie: { secure: false, httpOnly: true, maxAge: 7 * 24 * 3600 * 1000 },
   store,
 });

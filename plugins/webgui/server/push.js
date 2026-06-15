@@ -70,7 +70,15 @@ if(config.plugins.webgui.gcmAPIKey && config.plugins.webgui.gcmSenderId) {
     if(!req.query.data) {
       return res.send('success');
     }
-    const data = JSON.parse(req.query.data);
+    let data;
+    try {
+      data = JSON.parse(req.query.data);
+    } catch(e) {
+      return res.status(400).end();
+    }
+    if(!data || !data.endpoint) {
+      return res.status(400).end();
+    }
     return knex('push').delete().where({ endpoint: data.endpoint })
     .then(() => {
       res.send('success');

@@ -183,6 +183,10 @@ exports.modifyBase = (req, res) => {
 
 exports.getMail = (req, res) => {
   const type = req.query.type;
+  const allowedMailTypes = ['code', 'reset', 'order'];
+  if (!allowedMailTypes.includes(type)) {
+    return res.status(403).end();
+  }
   knex('webguiSetting').select().where({
     key: 'mail',
   }).then(success => {
@@ -203,6 +207,10 @@ exports.modifyMail = (req, res) => {
   const type = req.body.type;
   const title = req.body.title;
   const content = req.body.content;
+  const allowedMailTypes = ['code', 'reset', 'order'];
+  if (!allowedMailTypes.includes(type)) {
+    return res.status(403).end();
+  }
   knex('webguiSetting').select().where({
     key: 'mail',
   }).then(success => {

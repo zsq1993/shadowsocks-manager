@@ -3,6 +3,7 @@ const logger = log4js.getLogger('paypal');
 const knex = appRequire('init/knex').knex;
 const cron = appRequire('init/cron');
 const paypal = require('paypal-rest-sdk');
+const safeSortOrder = appRequire('services/safeSortOrder');
 const account = appRequire('plugins/account/index');
 const moment = require('moment');
 const push = appRequire('plugins/webgui/server/push');
@@ -248,7 +249,8 @@ const orderListAndPaging = async (options = {}) => {
   }
 
   count = await count.count('orderId as count').then(success => success[0].count);
-  orders = await orders.orderBy(sort.split('_')[0], sort.split('_')[1]).limit(pageSize).offset((page - 1) * pageSize);
+  const sortOrder = safeSortOrder(sort, ['paypal.orderId', 'paypal.createTime', 'paypal.expireTime', 'paypal.status', 'paypal.amount'], { column: 'paypal.createTime', direction: 'desc' });
+  orders = await orders.orderBy(sortOrder.column, sortOrder.direction).limit(pageSize).offset((page - 1) * pageSize);
   orders.forEach(f => {
     f.paypalData = JSON.parse(f.paypalData);
   });

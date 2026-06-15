@@ -1,6 +1,7 @@
 const knex = appRequire('init/knex').knex;
 const log4js = require('log4js');
 const logger = log4js.getLogger('giftcard');
+const safeSortOrder = appRequire('services/safeSortOrder');
 const uuidv4 = require('uuid/v4');
 const account = appRequire('plugins/account/index');
 const orderPlugin = appRequire('plugins/webgui_order');
@@ -139,7 +140,8 @@ const orderListAndPaging = async (options = {}) => {
   }
 
   count = await count.count(`${dbTableName}.id as count`).then(success => success[0].count);
-  orders = await orders.orderBy(sort.split('_')[0], sort.split('_')[1]).limit(pageSize).offset((page - 1) * pageSize);
+  const sortOrder = safeSortOrder(sort, [`${dbTableName}.createTime`, `${dbTableName}.usedTime`, `${dbTableName}.status`], { column: `${dbTableName}.createTime`, direction: 'desc' });
+  orders = await orders.orderBy(sortOrder.column, sortOrder.direction).limit(pageSize).offset((page - 1) * pageSize);
   const maxPage = Math.ceil(count / pageSize);
   return {
     total: count,

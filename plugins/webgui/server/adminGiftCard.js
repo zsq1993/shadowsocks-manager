@@ -16,7 +16,7 @@ exports.addGiftCard = async (req, resp) => {
     resp.send({ batchNumber: batchNumber });
   } catch (err) {
     logger.error(`添加充值码失败：${err.toString()}`);
-    resp.status(500).send(err.toString()).end();
+    resp.status(500).end();
   }
 };
 

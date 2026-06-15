@@ -3,6 +3,7 @@ const logger = log4js.getLogger('alipay');
 const cron = appRequire('init/cron');
 const config = appRequire('services/config').all();
 const alipayf2f = require('alipay-ftof');
+const safeSortOrder = appRequire('services/safeSortOrder');
 const fs = require('fs');
 const ref = appRequire('plugins/webgui_ref/time');
 const orderPlugin = appRequire('plugins/webgui_order');
@@ -261,7 +262,8 @@ const orderListAndPaging = async (options = {}) => {
   }
 
   count = await count.count('orderId as count').then(success => success[0].count);
-  orders = await orders.orderBy(sort.split('_')[0], sort.split('_')[1]).limit(pageSize).offset((page - 1) * pageSize);
+  const sortOrder = safeSortOrder(sort, ['alipay.orderId', 'alipay.createTime', 'alipay.expireTime', 'alipay.status', 'alipay.amount'], { column: 'alipay.createTime', direction: 'desc' });
+  orders = await orders.orderBy(sortOrder.column, sortOrder.direction).limit(pageSize).offset((page - 1) * pageSize);
   orders.forEach(f => {
     f.alipayData = JSON.parse(f.alipayData);
   });
@@ -310,7 +312,8 @@ const getCsvOrder = async (options = {}) => {
     orders = orders.where('alipay.orderId', 'like', `%${ search }%`);
   }
 
-  orders = await orders.orderBy(sort.split('_')[0], sort.split('_')[1]);
+  const csvSortOrder = safeSortOrder(sort, ['alipay.orderId', 'alipay.createTime', 'alipay.expireTime', 'alipay.status', 'alipay.amount'], { column: 'alipay.createTime', direction: 'desc' });
+  orders = await orders.orderBy(csvSortOrder.column, csvSortOrder.direction);
   orders.forEach(f => {
     f.alipayData = JSON.parse(f.alipayData);
   });

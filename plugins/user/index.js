@@ -2,6 +2,7 @@ const knex = appRequire('init/knex').knex;
 const redis = appRequire('init/redis').redis;
 const crypto = require('crypto');
 const macAccount = appRequire('plugins/macAccount/index');
+const safeSortOrder = appRequire('services/safeSortOrder');
 
 const checkPasswordLimit = {
   number: 5,
@@ -211,7 +212,8 @@ const getUserAndPaging = async (opt = {}) => {
   }
 
   count = await count.count('id as count').then(success => success[0].count);
-  users = await users.orderBy(sort.split('_')[0], sort.split('_')[1]).limit(pageSize).offset((page - 1) * pageSize);
+  const sortOrder = safeSortOrder(sort, ['id', 'username', 'email', 'createTime', 'lastLogin', 'user.id', 'user.username', 'user.createTime', 'user.lastLogin'], { column: 'id', direction: 'asc' });
+  users = await users.orderBy(sortOrder.column, sortOrder.direction).limit(pageSize).offset((page - 1) * pageSize);
   const maxPage = Math.ceil(count / pageSize);
   return {
     total: count,
