@@ -6,8 +6,7 @@ const config = appRequire('services/config').all();
 const token = config.plugins.webgui_telegram.token;
 const rp = require('request-promise');
 const url = `https://api.telegram.org/bot${ token }/`;
-
-const sleep = time => new Promise(resolve => setTimeout(resolve, time));
+const { sleep } = appRequire('utils/common_utils');
 
 const sendMessage = (text, chat_id, reply_to_message_id) => {
   return rp({

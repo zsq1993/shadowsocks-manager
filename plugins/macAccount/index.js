@@ -6,8 +6,8 @@ const dns = require('dns');
 const net = require('net');
 const config = appRequire('services/config').all();
 const redis = appRequire('init/redis').redis;
-
-const formatMacAddress = mac => mac.replace(/-/g, '').replace(/:/g, '').toLowerCase();
+const { formatMacAddress } = appRequire('utils/common_utils');
+const { isTimedAccount, getTimePeriod, getExpireTime } = appRequire('utils/account_utils');
 
 const loginLog = {};
 const scanLoginLog = ip => {
@@ -162,12 +162,8 @@ const getAccountForUser = async (mac, ip, opt) => {
   let startTime = 0;
   let endTime;
   let expire = 0;
-  if(accountData.type >= 2 && accountData.type <= 5) {
-    let timePeriod = 0;
-    if(accountData.type === 2) { timePeriod = 7 * 86400 * 1000; }
-    if(accountData.type === 3) { timePeriod = 30 * 86400 * 1000; }
-    if(accountData.type === 4) { timePeriod = 1 * 86400 * 1000; }
-    if(accountData.type === 5) { timePeriod = 3600 * 1000; }
+  if(isTimedAccount(accountData.type)) {
+    const timePeriod = getTimePeriod(accountData.type);
     startTime = accountData.data.create;
     while(startTime + timePeriod <= Date.now()) {
       startTime += timePeriod;

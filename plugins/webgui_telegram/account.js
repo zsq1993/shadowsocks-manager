@@ -10,6 +10,8 @@ const qr = require('qr-image');
 const flow = appRequire('plugins/flowSaver/flow');
 const knex = appRequire('init/knex').knex;
 const orderPlugin = appRequire('plugins/webgui_order');
+const { sleep } = appRequire('utils/common_utils');
+const { isTimedAccount, getTimePeriod, getExpireTime, getCurrentPeriod } = appRequire('utils/account_utils');
 
 const prettyFlow = number => {
   if(number >= 0 && number < 1000) {
@@ -27,11 +29,7 @@ const prettyFlow = number => {
   }
 };
 
-const sleep = time => {
-  return new Promise(resolve => {
-    setTimeout(() => { resolve(); }, time);
-  });
-};
+
 
 const isLogin = message => {
   if(!message.message || !message.message.text) { return false; }
@@ -193,33 +191,14 @@ telegram.on('message', async message => {
     const ssurl = 'ss://' + Buffer.from(`${ myServer.method }:${ myAccount.password }@${ myServer.host }:${ myAccount.port }`).toString('base64');
     returnMessage += `地址：${ myServer.host }\n端口：${ myAccount.port }\n密码：${ myAccount.password }\n加密方式：${ myServer.method }\n\n`;
     tg.sendMessage(returnMessage, telegramId);
-    if(myAccount.type >= 2 && myAccount.type <= 5) {
-      
-      let timePeriod = 0;
-      if(myAccount.type === 2) { timePeriod = 7 * 86400 * 1000; }
-      if(myAccount.type === 3) { timePeriod = 30 * 86400 * 1000; }
-      if(myAccount.type === 4) { timePeriod = 1 * 86400 * 1000; }
-      if(myAccount.type === 5) { timePeriod = 3600 * 1000; }
+    if(isTimedAccount(myAccount.type)) {
       const data = JSON.parse(myAccount.data);
-      const expireTime = data.create + data.limit * timePeriod;
+      const expireTime = getExpireTime(data, myAccount.type);
       await sleep(250);
       const isExpired = Date.now() >= expireTime ? ' [已过期]' : '';
 
-      const time = {
-        '2': 7 * 24 * 3600000,
-        '3': 30 * 24 * 3600000,
-        '4': 24 * 3600000,
-        '5': 3600000,
-      };
-      const timeArray = [data.create, data.create + time[myAccount.type]];
-      if (data.create <= Date.now()) {
-        let i = 0;
-        while (data.create + i * time[myAccount.type] <= Date.now()) {
-          timeArray[0] = data.create + i * time[myAccount.type];
-          timeArray[1] = data.create + (i + 1) * time[myAccount.type];
-          i++;
-        }
-      }
+      const period = getCurrentPeriod(data, myAccount.type);
+      const timeArray = [period.from, period.to];
       const flowLimit = data.flow * (myAccount.isMultiServerFlow ? 1 : myServer.scale);
       const currentFlow = (await flow.getServerPortFlowWithScale(myServer.id, myAccount.id, timeArray, myAccount.multiServerFlow))[0];
       tg.sendMessage(`流量：${ prettyFlow(currentFlow) } / ${ prettyFlow(flowLimit) }`, telegramId);

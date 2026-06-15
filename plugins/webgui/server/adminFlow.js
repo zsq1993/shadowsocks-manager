@@ -1,6 +1,7 @@
 const flow = appRequire('plugins/flowSaver/flow');
 const moment = require('moment');
 const knex = appRequire('init/knex').knex;
+const { isTimedAccount, getCurrentPeriod } = appRequire('utils/account_utils');
 
 exports.getServerFlow = (req, res) => {
   const serverId = req.params.serverId;
@@ -95,32 +96,19 @@ exports.getServerUserFlow = (req, res) => {
 exports.getServerPortFlow = (req, res) => {
   const serverId = +req.params.serverId;
   const accountId = +req.params.accountId;
-  let account = null;
+  let acct = null;
   knex('account_plugin').select().where({
     id: accountId,
   }).then(success => {
     if(!success.length) {
       return Promise.reject('account not found');
     }
-    account = success[0];
-    account.data = JSON.parse(account.data);
-    const time = {
-      '2': 7 * 24 * 3600000,
-      '3': 30 * 24 * 3600000,
-      '4': 24 * 3600000,
-      '5': 3600000,
-    };
-    if(account.type >=2 && account.type <= 5) {
-      const timeArray = [account.data.create, account.data.create + time[account.type]];
-      if(account.data.create <= Date.now()) {
-        let i = 0;
-        while(account.data.create + i * time[account.type] <= Date.now()) {
-          timeArray[0] = account.data.create + i * time[account.type];
-          timeArray[1] = account.data.create + (i + 1) * time[account.type];
-          i++;
-        }
-      }
-      return flow.getServerPortFlowWithScale(serverId, accountId, timeArray, account.multiServerFlow);
+    acct = success[0];
+    acct.data = JSON.parse(acct.data);
+    if(isTimedAccount(acct.type)) {
+      const period = getCurrentPeriod(acct.data, acct.type);
+      const timeArray = [period.from, period.to];
+      return flow.getServerPortFlowWithScale(serverId, accountId, timeArray, acct.multiServerFlow);
     } else {
       return [ 0 ];
     }
