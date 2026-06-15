@@ -9,7 +9,9 @@
     "prepare": "gulp",
     "prepublishOnly": "gulp",
     "check": "eslint .",
-    "fix": "eslint . --fix"
+    "fix": "eslint . --fix",
+    "test": "jest --coverage",
+    "test:ci": "jest --coverage --ci"
   },
   "author": "Gu Yuteng <igyteng@gmail.com>",
   "license": "GPL-3.0",
@@ -33,6 +35,7 @@
     "gulp-babel": "^8.0.0",
     "gulp-clean-css": "^3.10.0",
     "gulp-concat": "^2.6.1",
+    "jest": "^30.4.2",
     "uglifyjs-webpack-plugin": "^2.0.1",
     "webpack": "^4.25.1",
     "webpack-stream": "^5.1.1"
