@@ -1,3 +1,5 @@
+const log4js = require('log4js');
+const logger = log4js.getLogger('webgui');
 const webpush = require('web-push');
 const vapidKeys = webpush.generateVAPIDKeys();
 const knex = appRequire('init/knex').knex;
@@ -20,7 +22,8 @@ if(config.plugins.webgui.gcmAPIKey && config.plugins.webgui.gcmSenderId) {
           auth: user.auth,
           p256dh: user.p256dh,
         }
-      }, JSON.stringify({ title, options })).catch(() => {
+      }, JSON.stringify({ title, options })).catch(err => {
+        logger.warn(`Push notification failed for endpoint ${user.endpoint}: ${err}`);
         return knex('push').delete().where({ endpoint: user.endpoint });
       });
       arr.push(promise);
@@ -62,7 +65,7 @@ if(config.plugins.webgui.gcmAPIKey && config.plugins.webgui.gcmSenderId) {
     insertPushList(userId, data).then(success => {
       res.send('success');
     }).catch(err => {
-      console.log(err);
+      logger.error(`Insert push list failed: ${err}`);
       res.status(403).end();
     });
   };
@@ -76,7 +79,7 @@ if(config.plugins.webgui.gcmAPIKey && config.plugins.webgui.gcmSenderId) {
       res.send('success');
     })
     .catch(err => {
-      console.log(err);
+      logger.error(`Delete push client failed: ${err}`);
       res.status(403).end();
     });
   };

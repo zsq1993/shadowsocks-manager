@@ -1,3 +1,5 @@
+const log4js = require('log4js');
+const logger = log4js.getLogger('webgui');
 const user = appRequire('plugins/user/index');
 const refUser = appRequire('plugins/webgui_ref/user');
 const account = appRequire('plugins/account/index');
@@ -14,7 +16,7 @@ exports.getOneUser = async (req, res) => {
     userInfo.ref = ref;
     return res.send(userInfo);
   } catch(err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };
@@ -24,7 +26,7 @@ exports.getOneAdmin = (req, res) => {
   user.getOneAdmin(userId).then(success => {
     return res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -56,7 +58,7 @@ exports.getUsers = (req, res) => {
     });
     return res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -83,7 +85,7 @@ exports.addUser = (req, res) => {
   }).then(success => {
     return res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -94,7 +96,7 @@ exports.editUserComment = (req, res) => {
   user.edit({ id: userId }, { comment }).then(success => {
     res.send('success');
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };

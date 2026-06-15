@@ -1,3 +1,5 @@
+const log4js = require('log4js');
+const logger = log4js.getLogger('account');
 const knex = appRequire('init/knex').knex;
 const serverManager = appRequire('plugins/flowSaver/server');
 const manager = appRequire('services/manager');
@@ -25,7 +27,9 @@ const addAccount = async (type, options) => {
     const privateKey = await runCommand('wg genkey');
     const publicKey = await runCommand(`echo '${ privateKey.trim() }' | wg pubkey`);
     key = publicKey.trim() + ':' + privateKey.trim();
-  } catch(err) {}
+  } catch(err) {
+    logger.warn(`WireGuard key generation not available: ${err}`);
+  }
   if(!options.hasOwnProperty('active')) { options.active = 1; }
   if(type === 6 || type === 7) {
     type = 3;
@@ -402,7 +406,7 @@ const setAccountLimit = async (userId, accountId, orderId) => {
             }
           });
         } catch(err) {
-          console.log(err);
+          logger.error(err);
         }
       }
       return knex('webguiSetting').select().where({

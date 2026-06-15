@@ -1,3 +1,5 @@
+const log4js = require('log4js');
+const logger = log4js.getLogger('webgui');
 const knex = appRequire('init/knex').knex;
 
 exports.getNotice = async (req, res) => {
@@ -23,7 +25,7 @@ exports.getNotice = async (req, res) => {
     }).sort((a, b) => b.time - a.time);
     return res.send(notices);
   } catch(err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };
@@ -45,7 +47,7 @@ exports.getOneNotice = async (req, res) => {
     }
     res.send(noticeInfo);
   } catch(err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };
@@ -74,7 +76,7 @@ exports.addNotice = async (req, res) => {
     }
     res.send('success');
   } catch(err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };
@@ -119,7 +121,7 @@ exports.editNotice = async (req, res) => {
     }
     return res.send('success');
   } catch(err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };
@@ -131,7 +133,7 @@ exports.deleteNotice = (req, res) => {
   }).then(success => {
     return res.send('success');
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };

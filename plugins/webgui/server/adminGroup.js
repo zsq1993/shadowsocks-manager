@@ -1,3 +1,5 @@
+const log4js = require('log4js');
+const logger = log4js.getLogger('webgui');
 const group = appRequire('plugins/group/index');
 const knex = appRequire('init/knex').knex;
 
@@ -5,7 +7,7 @@ exports.getGroups = (req, res, next) => {
   group.getGroupsAndUserNumber().then(success => {
     res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -15,7 +17,7 @@ exports.getOneGroup = (req, res, next) => {
   group.getOneGroup(id).then(success => {
     res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -39,7 +41,7 @@ exports.addGroup = async (req, res) => {
     }
     res.send('success');
   } catch(err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };
@@ -76,7 +78,7 @@ exports.editGroup = async (req, res) => {
 
     res.send('success');
   } catch(err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };
@@ -86,7 +88,7 @@ exports.deleteGroup = (req, res, next) => {
   group.deleteGroup(id).then(success => {
     res.send('success');
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -97,7 +99,7 @@ exports.setUserGroup = (req, res, next) => {
   group.setUserGroup(groupId, userId).then(success => {
     res.send('success');
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };

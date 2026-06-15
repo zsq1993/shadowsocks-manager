@@ -57,7 +57,7 @@ exports.getAccount = async (req, res) => {
     }
     res.send(accounts);
   } catch (err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };
@@ -88,7 +88,7 @@ exports.getOneAccount = async (req, res) => {
     }
     res.send(accountInfo);
   } catch(err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };
@@ -141,7 +141,7 @@ exports.getServers = (req, res) => {
         }));
       }
     }).catch(err => {
-      console.log(err);
+      logger.error(err);
       res.status(500).end();
     });
 };
@@ -181,7 +181,7 @@ exports.getServerPortFlow = (req, res) => {
   }).then(success => {
     res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -193,7 +193,7 @@ exports.getServerPortLastConnect = (req, res) => {
     .then(success => {
       res.send(success);
     }).catch(err => {
-      console.log(err);
+      logger.error(err);
       res.status(403).end();
     });
 };
@@ -216,7 +216,7 @@ exports.changeShadowsocksPassword = (req, res) => {
   }).then(() => {
     res.send('success');
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -230,7 +230,7 @@ exports.createOrder = async (req, res) => {
     const alipayOrder = await alipay.createOrder(userId, accountId, orderId);
     return res.send(alipayOrder);
   } catch(err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };
@@ -239,7 +239,8 @@ exports.checkOrder = (req, res) => {
   const orderId = req.body.orderId;
   alipay.checkOrder(orderId).then(success => {
     return res.send({ status: success });
-  }).catch(() => {
+  }).catch(err => {
+    logger.error(`Check order failed: ${err}`);
     res.status(403).end();
   });
 };
@@ -302,7 +303,7 @@ exports.getPrice = async (req, res) => {
     }
     return res.send(currentOrder.length ? currentOrder : orders);
   } catch(err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };
@@ -327,7 +328,7 @@ exports.getNotice = async (req, res) => {
     const notices = [...noticesWithoutGroup, ...noticesWithGroup ].sort((a, b) => b.time - a.time);
     return res.send(notices);
   } catch (err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };
@@ -350,7 +351,7 @@ exports.getMultiServerFlowStatus = (req, res) => {
   }).then(success => {
     return res.send({ status: success.value.multiServerFlow });
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -365,7 +366,7 @@ exports.createPaypalOrder = async (req, res) => {
     const paypalOrder = await paypal.createOrder(userId, accountId, orderId);
     return res.send(paypalOrder);
   } catch(err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };
@@ -376,12 +377,13 @@ exports.executePaypalOrder = (req, res) => {
       res.send(success);
     })
     .catch(error => {
+      logger.error(`Execute paypal order failed: ${error}`);
       res.status(403).end();
     });
 };
 
 exports.paypalCallback = (req, res) => {
-  console.log(req.body);
+  logger.info('Paypal callback received');
   return res.send('success');
 };
 
@@ -395,7 +397,7 @@ exports.changePassword = (req, res) => {
   user.changePassword(userId, oldPassword, newPassword).then(success => {
     res.send('success');
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -406,7 +408,7 @@ exports.getTelegramCode = (req, res) => {
   telegramUser.getCode(userId).then(success => {
     res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -417,7 +419,7 @@ exports.unbindTelegram = (req, res) => {
   telegramUser.unbindUser(userId).then(success => {
     res.send('success');
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -541,7 +543,7 @@ exports.getRefCode = (req, res) => {
     });
     res.send(result);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -551,7 +553,7 @@ exports.getRefUser = (req, res) => {
   refUser.getRefUser(userId).then(success => {
     res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -579,7 +581,7 @@ exports.getAccountSubscribe = async (req, res) => {
     }
     res.send(account);
   } catch(err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };
@@ -606,7 +608,7 @@ exports.updateAccountSubscribe = async (req, res) => {
     account.subscribe = subscribeToken;
     res.send(account);
   } catch(err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };
@@ -620,7 +622,7 @@ exports.activeAccount = async (req, res) => {
     await account.activeAccount(accountInfo.id);
     res.send('success');
   } catch(err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };
@@ -653,7 +655,7 @@ exports.getOrder = async (req, res) => {
     });
     res.send(orders);
   } catch(err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };
@@ -664,7 +666,7 @@ exports.getMacAccount = async (req, res) => {
     const accounts = await macAccountPlugin.getAccountByUserId(userId);
     res.send(accounts);
   } catch(err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };
@@ -676,7 +678,7 @@ exports.addMacAccount = async (req, res) => {
     await macAccountPlugin.userAddMacAccount(userId, mac);
     res.send('success');
   } catch(err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };

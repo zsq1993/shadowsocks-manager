@@ -1,3 +1,5 @@
+const log4js = require('log4js');
+const logger = log4js.getLogger('webgui');
 const knex = appRequire('init/knex').knex;
 const user = appRequire('plugins/user/index');
 const ref = appRequire('plugins/webgui_ref/index');
@@ -100,7 +102,7 @@ exports.getPayment = (req, res) => {
   }).then(success => {
     return res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -114,7 +116,7 @@ exports.modifyPayment = (req, res) => {
   }).then(success => {
     return res.send('success');
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -131,7 +133,7 @@ exports.getAccount = (req, res) => {
   }).then(success => {
     return res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -145,7 +147,7 @@ exports.modifyAccount = (req, res) => {
   }).then(success => {
     return res.send('success');
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -162,7 +164,7 @@ exports.getBase = (req, res) => {
   }).then(success => {
     return res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -176,7 +178,7 @@ exports.modifyBase = (req, res) => {
   }).then(success => {
     return res.send('success');
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -194,7 +196,7 @@ exports.getMail = (req, res) => {
   }).then(success => {
     return res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -222,7 +224,7 @@ exports.modifyMail = (req, res) => {
   }).then(success => {
     return res.send('success');
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -237,7 +239,7 @@ exports.changePassword = (req, res) => {
   user.changePassword(userId, oldPassword, newPassword).then(success => {
     res.send('success');
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -248,7 +250,7 @@ exports.getTelegramCode = (req, res) => {
   telegramUser.getCode(userId).then(success => {
     res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -259,7 +261,7 @@ exports.unbindTelegram = (req, res) => {
   telegramUser.unbindUser(userId).then(success => {
     res.send('success');
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -276,7 +278,7 @@ exports.getRef = (req, res) => {
   }).then(success => {
     return res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -290,7 +292,7 @@ exports.modifyRef = (req, res) => {
   }).then(success => {
     return res.send('success');
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -306,7 +308,7 @@ exports.getRefCode = (req, res) => {
   }).then(success => {
     return res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -316,7 +318,7 @@ exports.getOneRefCode = (req, res) => {
   refAdmin.getOneRefCode(id).then(success => {
     return res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -327,7 +329,7 @@ exports.editOneRefCode = (req, res) => {
   refAdmin.editOneRefCode(id, maxUser).then(success => {
     return res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -341,7 +343,7 @@ exports.getRefUser = (req, res) => {
   }).then(success => {
     return res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -352,7 +354,7 @@ exports.searchSourceUser = async (req, res) => {
     const users = await knex('user').select(['id', 'username']).where('username', 'like', `%${ search }%`).andWhere('id', '>', 1);
     res.send(users);
   } catch(err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };
@@ -370,7 +372,7 @@ exports.searchRefUser = async (req, res) => {
     .whereNull('webgui_ref.id');
     res.send(users);
   } catch(err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };
@@ -383,7 +385,7 @@ exports.setRefForUser = async (req, res) => {
     await refUser.setRefForUser(sourceUserId, refUserId, code);
     res.send('success');
   } catch(err) {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   }
 };

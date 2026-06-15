@@ -88,7 +88,9 @@ const createUser = async (email, password, from = '') => {
     try {
       await groupPlugin.getOneGroup(webguiSetting.defaultGroup);
       group = webguiSetting.defaultGroup;
-    } catch(err) {}
+    } catch(err) {
+      logger.warn(`Default group [${webguiSetting.defaultGroup}] not found: ${err}`);
+    }
   }
   const [ userId ] = await user.add({
     username: email,
@@ -173,7 +175,9 @@ exports.signup = async (req, res) => {
       try {
         await groupPlugin.getOneGroup(webguiSetting.defaultGroup);
         group = webguiSetting.defaultGroup;
-      } catch(err) {}
+      } catch(err) {
+        logger.warn(`Default group [${webguiSetting.defaultGroup}] not found: ${err}`);
+      }
     }
     const [ userId ] = await user.add({
       username: email,
@@ -278,7 +282,7 @@ exports.googleLogin = async (req, res) => {
     const { token } = req.body;
     const { google_signin } =  config.plugins.webgui;
     if(!token || !google_signin) {
-      return Promise.reject();
+      return Promise.reject('missing token or google_signin config');
     }
     const result = await rp({
       uri: 'https://oauth2.googleapis.com/tokeninfo',
@@ -303,9 +307,9 @@ exports.googleLogin = async (req, res) => {
         return res.send({ id: user.id, type: user.type });
       }
     }
-    return Promise.reject();
+    return Promise.reject('google login verification failed');
   } catch(err) {
-    console.log(err);
+    logger.error(`Google login failed: ${err}`);
     return res.status(403).end();
   }
 };
@@ -315,7 +319,7 @@ exports.facebookLogin = async (req, res) => {
     const { token } = req.body;
     const facebook_login =  config.plugins.webgui.facebook_login;
     if(!token || !facebook_login) {
-      return Promise.reject();
+      return Promise.reject('missing token or facebook_login config');
     }
     const result = await rp({
       uri: 'https://graph.facebook.com/debug_token',
@@ -350,9 +354,9 @@ exports.facebookLogin = async (req, res) => {
         return res.send({ id: user.id, type: user.type });
       }
     }
-    return Promise.reject();
+    return Promise.reject('facebook login verification failed');
   } catch(err) {
-    console.log(err);
+    logger.error(`Facebook login failed: ${err}`);
     return res.status(403).end();
   }
 };
@@ -368,6 +372,7 @@ exports.macLogin = (req, res) => {
     req.session.type = 'normal';
     return res.send('success');
   }).catch(err => {
+    logger.error(`MAC login failed: ${err}`);
     return res.status(403).end();
   });
 };
@@ -456,7 +461,9 @@ exports.status = async (req, res) => {
       })).simple;
     }
     if(status === 'normal') {
-      knex('user').update({ lastLogin: Date.now() }).where({ id }).then();
+      knex('user').update({ lastLogin: Date.now() }).where({ id }).catch(err => {
+        logger.error(`Failed to update lastLogin for user ${id}: ${err}`);
+      });
       const groupId = (await knex('user').select(['group']).where({ id }).then(s => s[0])).group;
       multiAccount = (await knex('group').where({ id: groupId }).then(s => s[0])).multiAccount;
     }
@@ -616,7 +623,7 @@ exports.checkResetPasswordToken = (req, res) => {
   }).then(success => {
     res.send('success');
   }).catch(err => {
-    console.log(err);
+    logger.error(`Check reset password token failed: ${err}`);
     res.status(403).end();
   });
 };

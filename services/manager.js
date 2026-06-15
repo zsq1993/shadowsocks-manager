@@ -131,6 +131,7 @@ const send = async (data, options) => {
         port: options.port,
         password: options.password,
       }).catch(err => {
+        logger.warn(`Connection to ${ip}:${options.port} failed: ${err.message}`);
         return null;
       });
     }));
@@ -147,7 +148,7 @@ const send = async (data, options) => {
         }
       });
       ret.version = versions.join(',');
-      return successMark ? ret : Promise.reject();
+      return successMark ? ret : Promise.reject('version check failed for all IPs');
     } else if(data.command === 'flow') {
       let successMark = false;
       const flows = {};
@@ -166,7 +167,7 @@ const send = async (data, options) => {
       const ret = Object.keys(flows).map(m => {
         return { port: +m, sumFlow: flows[m] };
       });
-      return successMark ? ret : Promise.reject();
+      return successMark ? ret : Promise.reject('flow check failed for all IPs');
     } else if(data.command === 'list') {
       let successMark = false;
       const ports = {};
@@ -187,7 +188,7 @@ const send = async (data, options) => {
       }).map(m => {
         return { port: +m, password: ports[m].password };
       });
-      return successMark ? ret : Promise.reject();
+      return successMark ? ret : Promise.reject('list check failed for all IPs');
     } else {
       const random = (+Math.random().toString().substr(2, 8)) % results.length;
       return results[random];

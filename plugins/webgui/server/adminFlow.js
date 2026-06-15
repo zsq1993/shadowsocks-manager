@@ -1,3 +1,5 @@
+const log4js = require('log4js');
+const logger = log4js.getLogger('webgui');
 const flow = appRequire('plugins/flowSaver/flow');
 const moment = require('moment');
 const knex = appRequire('init/knex').knex;
@@ -38,7 +40,7 @@ exports.getServerFlow = (req, res) => {
   getFlow.then(success => {
     res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -62,7 +64,7 @@ exports.getServerLastHourFlow = (req, res) => {
       flow: success,
     });
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -87,7 +89,7 @@ exports.getServerUserFlow = (req, res) => {
   flow.getServerUserFlow(serverId, timeArray).then(success => {
     res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -127,7 +129,7 @@ exports.getServerPortFlow = (req, res) => {
   }).then(success => {
     res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -152,7 +154,7 @@ exports.getAccountServerFlow = (req, res) => {
   flow.getAccountServerFlow(accountId, timeArray).then(success => {
     res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -164,7 +166,7 @@ exports.getServerPortLastConnect = (req, res) => {
   .then(success => {
     res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };
@@ -175,7 +177,7 @@ exports.getTopFlow = (req, res) => {
   .then(success => {
     res.send(success);
   }).catch(err => {
-    console.log(err);
+    logger.error(err);
     res.status(403).end();
   });
 };

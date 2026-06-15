@@ -50,7 +50,7 @@ const createOrder = async (user, account, orderId) => {
     const payment = await new Promise((resolve, reject) => {
       paypal.payment.create(JSON.stringify(create_payment_json), function (error, payment) {
         if (error) {
-          console.log(error);
+          logger.error(error);
           reject(error);
         } else {
           resolve(payment);
@@ -71,7 +71,7 @@ const createOrder = async (user, account, orderId) => {
     });
     return { paymentID: payment.id };
   } catch (err) {
-    console.log(err);
+    logger.error(err);
     return Promise.reject(err);
   }
 };
@@ -80,7 +80,7 @@ const executeOrder = async (order) => {
   const orderInfo = await new Promise((resolve, reject) => {
     paypal.payment.get(order.paymentID, function (error, payment) {
       if (error) {
-        console.log(error);
+        logger.error(error);
         reject(error);
       } else {
         resolve(payment);
@@ -96,7 +96,7 @@ const executeOrder = async (order) => {
   return new Promise((resolve, reject) => {
     paypal.payment.execute(order.paymentID, JSON.stringify(execute_payment_json), function (error, payment) {
       if (error) {
-        console.log(error);
+        logger.error(error);
         return reject(error);
       } else {
         return resolve();
@@ -112,7 +112,7 @@ const checkOrder = async paypalId => {
   const orderInfo = await new Promise((resolve, reject) => {
     paypal.payment.get(paypalId, function (error, payment) {
       if (error) {
-        console.log(error);
+        logger.error(error);
         reject(error);
       } else {
         resolve(payment);
